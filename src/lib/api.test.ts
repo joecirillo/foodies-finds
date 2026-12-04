@@ -31,11 +31,11 @@ describe("addRecipe", () => {
     expect(result).toEqual(recipe)
   })
 
-  it("throws with the API error message when the body has a message field", async () => {
+  it("throws with the API error message when the body has a detail field", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: () => Promise.resolve({ message: "Ingredient not found" }),
+      json: () => Promise.resolve({ detail: "Ingredient not found" }),
     })
 
     await expect(addRecipe({ name: "Bad" } as SaveRecipeRequest)).rejects.toMatchObject({
@@ -89,11 +89,11 @@ describe("updateRecipe", () => {
     expect(result).toEqual(recipe)
   })
 
-  it("throws with the API error message when the body has a message field", async () => {
+  it("throws with the API error message when the body has a detail field", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: () => Promise.resolve({ message: "Ingredient not found" }),
+      json: () => Promise.resolve({ detail: "Ingredient not found" }),
     })
 
     await expect(updateRecipe(42, { name: "Bad" } as EditRecipeRequest)).rejects.toMatchObject({
@@ -172,11 +172,11 @@ describe("listRecipes", () => {
     expect(mockFetch.mock.calls[0][0]).toMatch(/\/recipes\?cursor=a%2Bb%2Fc$/)
   })
 
-  it("throws with the API error message when the body has a message field", async () => {
+  it("throws with the API error message when the body has a detail field", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 500,
-      json: () => Promise.resolve({ message: "Database connection failed" }),
+      json: () => Promise.resolve({ detail: "Database connection failed" }),
     })
 
     await expect(listRecipes()).rejects.toMatchObject({
@@ -211,11 +211,11 @@ describe("getRecipe", () => {
     expect(result).toEqual(recipe)
   })
 
-  it("throws with the API error message when the body has a message field", async () => {
+  it("throws with the API error message when the body has a detail field", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 404,
-      json: () => Promise.resolve({ message: "Recipe not found with id: 99" }),
+      json: () => Promise.resolve({ detail: "Recipe not found with id: 99" }),
     })
 
     await expect(getRecipe(99)).rejects.toMatchObject({
@@ -269,7 +269,7 @@ describe("getRandomRecipe", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 404,
-      json: () => Promise.resolve({ message: "No recipes found" }),
+      json: () => Promise.resolve({ detail: "No recipes found" }),
     })
 
     await expect(getRandomRecipe()).resolves.toBeNull()
@@ -279,7 +279,7 @@ describe("getRandomRecipe", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 500,
-      json: () => Promise.resolve({ message: "Internal server error" }),
+      json: () => Promise.resolve({ detail: "Internal server error" }),
     })
 
     await expect(getRandomRecipe()).rejects.toMatchObject({
@@ -309,7 +309,7 @@ describe("presignRecipeImageUpload", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: () => Promise.resolve({ message: "Unsupported file type" }),
+      json: () => Promise.resolve({ detail: "Unsupported file type" }),
     })
 
     await expect(presignRecipeImageUpload("application/pdf", 1024)).rejects.toMatchObject({
@@ -342,11 +342,11 @@ describe("deleteRecipeImage", () => {
     )
   })
 
-  it("throws with the API error message when the body has a message field", async () => {
+  it("throws with the API error message when the body has a detail field", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: () => Promise.resolve({ message: "Invalid image key" }),
+      json: () => Promise.resolve({ detail: "Invalid image key" }),
     })
 
     await expect(deleteRecipeImage("recipes/abc-123.jpg")).rejects.toMatchObject({
@@ -381,11 +381,11 @@ describe("filterRecipes", () => {
     expect(result).toEqual(list)
   })
 
-  it("throws with the API error message when the body has a message field", async () => {
+  it("throws with the API error message when the body has a detail field", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: () => Promise.resolve({ message: "Invalid cuisineId" }),
+      json: () => Promise.resolve({ detail: "Invalid cuisineId" }),
     })
 
     await expect(filterRecipes({ cuisineId: -1 })).rejects.toMatchObject({
@@ -431,8 +431,13 @@ describe("importRecipeFromUrl", () => {
       status: 400,
       json: () =>
         Promise.resolve({
-          message: "No recipe data was found on that page.",
+          type: "about:blank",
+          title: "Bad Request",
+          status: 400,
+          detail: "No recipe data was found on that page.",
+          instance: "/recipes/import-preview",
           code: "NO_RECIPE_FOUND",
+          requestId: "ref-123",
         }),
     })
 

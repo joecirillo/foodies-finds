@@ -21,9 +21,6 @@ export type CursorPagination = {
 }
 
 export type ApiResponse<T> = {
-  timestamp: string
-  status: string
-  message: string
   data: T
   meta?: { pagination?: CursorPagination }
 }
