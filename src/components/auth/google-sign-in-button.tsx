@@ -12,18 +12,24 @@ export const GoogleSignInButton = ({ next }: { next: string }) => {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const failToStart = (reason: string) => {
+    console.error("Failed to start Google sign-in:", reason)
+    setError(SIGN_IN_START_ERROR)
+    setPending(false)
+  }
+
   const signIn = async () => {
     setPending(true)
     setError(null)
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`
-    const { error: signInError } = await createBrowserSupabaseClient().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo },
-    })
-    if (signInError) {
-      console.error("Failed to start Google sign-in:", signInError.message)
-      setError(SIGN_IN_START_ERROR)
-      setPending(false)
+    try {
+      const { error: signInError } = await createBrowserSupabaseClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      })
+      if (signInError) failToStart(signInError.message)
+    } catch (err) {
+      failToStart(err instanceof Error ? err.message : String(err))
     }
   }
 

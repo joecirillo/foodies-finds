@@ -1,7 +1,21 @@
 import "server-only"
-import { createServerClient } from "@supabase/ssr"
+import { createServerClient, type CookieMethodsServer } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { requireSupabaseConfig } from "./supabase-config"
+
+type CookieStore = Awaited<ReturnType<typeof cookies>>
+type CookiesToSet = Parameters<NonNullable<CookieMethodsServer["setAll"]>>[0]
+
+const isReadOnlyCookieError = (err: unknown) =>
+  err instanceof Error && err.message.includes("Cookies can only be modified")
+
+const setCookiesWhereAllowed = (cookieStore: CookieStore, cookiesToSet: CookiesToSet) => {
+  try {
+    cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
+  } catch (err) {
+    if (!isReadOnlyCookieError(err)) throw err
+  }
+}
 
 export const createServerSupabaseClient = async () => {
   const cookieStore = await cookies()
@@ -10,14 +24,7 @@ export const createServerSupabaseClient = async () => {
   return createServerClient(url, anonKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
-      setAll: (cookiesToSet) => {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
-        } catch {
-          // Server Components can't write cookies. proxy.ts refreshes the session on every
-          // request, so a refresh attempted during rendering can safely be dropped.
-        }
-      },
+      setAll: (cookiesToSet) => setCookiesWhereAllowed(cookieStore, cookiesToSet),
     },
   })
 }

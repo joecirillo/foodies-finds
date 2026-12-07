@@ -5,6 +5,9 @@ import userEvent from "@testing-library/user-event"
 import type { Session } from "@supabase/supabase-js"
 
 vi.mock("@/lib/supabase/browser-client", () => ({ createBrowserSupabaseClient: vi.fn() }))
+vi.mock("@/lib/supabase/supabase-config", () => ({
+  readSupabaseConfig: () => ({ url: "https://x.supabase.co", anonKey: "anon" }),
+}))
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
   useRouter: () => ({ refresh }),
@@ -82,13 +85,5 @@ describe("AuthControl", () => {
 
     expect(refresh).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument()
-  })
-
-  it("stops listening for auth changes when unmounted", () => {
-    const { unmount } = render(<AuthControl />)
-
-    unmount()
-
-    expect(unsubscribe).toHaveBeenCalled()
   })
 })

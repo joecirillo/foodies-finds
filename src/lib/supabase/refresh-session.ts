@@ -5,7 +5,6 @@ import { readSupabaseConfig } from "./supabase-config"
 export const refreshSession = async (request: NextRequest): Promise<NextResponse> => {
   let response = NextResponse.next({ request })
 
-  // Without Supabase configured, sign-in is unavailable but anonymous browsing must keep working.
   const config = readSupabaseConfig()
   if (!config) return response
 

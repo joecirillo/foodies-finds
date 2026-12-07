@@ -135,6 +135,8 @@ export const deleteRecipeImage = async (imageUrlOrKey: string): Promise<void> =>
   if (!res.ok) throw await apiError(res)
 }
 
+const PROVISION_TIMEOUT_MS = 5_000
+
 export const provisionCurrentUser = async (
   accessToken: string,
   displayName?: string,
@@ -147,6 +149,7 @@ export const provisionCurrentUser = async (
       "Content-Type": "application/json",
     },
     body: JSON.stringify(displayName ? { displayName } : {}),
+    signal: AbortSignal.timeout(PROVISION_TIMEOUT_MS),
   })
 
   if (!res.ok) throw await apiError(res)

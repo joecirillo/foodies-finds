@@ -465,6 +465,7 @@ describe("provisionCurrentUser", () => {
     })
     expect(init.headers).toHaveProperty("x-api-key")
     expect(JSON.parse(init.body)).toEqual({ displayName: "Ada Lovelace" })
+    expect(init.signal).toBeInstanceOf(AbortSignal)
   })
 
   it("sends an empty body when there is no display name", async () => {

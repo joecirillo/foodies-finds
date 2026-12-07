@@ -43,4 +43,15 @@ describe("GoogleSignInButton", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(SIGN_IN_START_ERROR)
     expect(screen.getByRole("button")).toBeEnabled()
   })
+
+  it("shows an error instead of crashing when Supabase isn't configured", async () => {
+    vi.mocked(createBrowserSupabaseClient).mockImplementationOnce(() => {
+      throw new Error("NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set")
+    })
+    render(<GoogleSignInButton next="/" />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(SIGN_IN_START_ERROR)
+  })
 })

@@ -13,6 +13,9 @@ describe("safeRedirectPath", () => {
     ["protocol-relative", "//evil.example"],
     ["backslash-relative", "/\\evil.example"],
     ["relative path", "recipe/4"],
+    ["tab-smuggled protocol-relative", "/\t/evil.example"],
+    ["newline-smuggled protocol-relative", "/\n/evil.example"],
+    ["carriage-return-smuggled protocol-relative", "/\r/evil.example"],
   ])("falls back to the home page when the value is %s", (_, value) => {
     expect(safeRedirectPath(value)).toBe("/")
   })
