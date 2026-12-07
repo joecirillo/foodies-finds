@@ -8,9 +8,14 @@ import type { Viewer } from "@/types/user"
 export const getSignedInUserId = async (): Promise<string | null> => {
   await connection()
   if (!readSupabaseConfig()) return null
-  const supabase = await createServerSupabaseClient()
-  const { data } = await supabase.auth.getClaims()
-  return data?.claims?.sub ?? null
+  try {
+    const supabase = await createServerSupabaseClient()
+    const { data } = await supabase.auth.getClaims()
+    return data?.claims?.sub ?? null
+  } catch (err) {
+    console.error("Failed to read signed-in user:", err instanceof Error ? err.message : err)
+    return null
+  }
 }
 
 const fetchIsAdmin = async (): Promise<boolean> => {

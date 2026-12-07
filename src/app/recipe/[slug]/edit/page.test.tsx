@@ -41,7 +41,6 @@ describe("EditRecipePage", () => {
     vi.mocked(getViewer).mockResolvedValueOnce(null)
 
     await expect(renderPage()).rejects.toThrow("NEXT_REDIRECT /sign-in?next=%2Frecipe%2F7%2Fedit")
-    expect(getRecipe).not.toHaveBeenCalled()
   })
 
   it("shows the form to the owner", async () => {

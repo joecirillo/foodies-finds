@@ -22,6 +22,14 @@ beforeEach(() => {
 })
 
 describe("getViewer", () => {
+  it("treats a failed claims check as signed out so public pages still render", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    getClaims.mockRejectedValue(new Error("JWKS fetch failed"))
+
+    await expect(getViewer()).resolves.toBeNull()
+    expect(getCurrentUserProfile).not.toHaveBeenCalled()
+  })
+
   it("returns null for a signed-out visitor without calling the API", async () => {
     getClaims.mockResolvedValueOnce({ data: null })
 

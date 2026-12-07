@@ -2,8 +2,7 @@ import { isApiError } from "@/lib/api-error"
 
 export const SIGN_IN_AGAIN_MESSAGE =
   "Your sign-in has expired. Sign in again in a new tab to keep your changes here, then try again."
-export const NOT_RECIPE_OWNER_MESSAGE =
-  "You can't edit this recipe. Only the person who added it can change it."
+export const NOT_RECIPE_OWNER_MESSAGE = "You don't have permission to edit this recipe."
 export const SERVER_ERROR_MESSAGE = "Something went wrong on our end. Please try again."
 
 const USER_SIGN_IN_ERROR_CODES = new Set(["SIGN_IN_REQUIRED", "INVALID_USER_TOKEN"])
