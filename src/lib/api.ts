@@ -19,7 +19,6 @@ import type {
 
 type FetchOptions = { revalidate?: number | false; tags?: string[] }
 
-// Only writes carry the user's token: reads stay anonymous so the shared fetch cache keeps working.
 const userAuthHeader = async (): Promise<Record<string, string>> => {
   const token = await currentAccessToken()
   return token ? { Authorization: `Bearer ${token}` } : {}
