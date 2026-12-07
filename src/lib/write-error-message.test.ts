@@ -45,4 +45,8 @@ describe("writeErrorMessage", () => {
   it("uses the fallback for a non-Error value", () => {
     expect(writeErrorMessage("boom", "fallback")).toBe("fallback")
   })
+
+  it("hides internal messages from errors that didn't come from the API", () => {
+    expect(writeErrorMessage(new TypeError("fetch failed"), "fallback")).toBe("fallback")
+  })
 })
