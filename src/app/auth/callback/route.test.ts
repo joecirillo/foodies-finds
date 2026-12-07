@@ -64,6 +64,29 @@ describe("GET /auth/callback", () => {
     expect(location(res)).toBe("http://localhost:3000/sign-in?error=callback&next=%2Frecipe%2Fadd")
   })
 
+  it.each([
+    [
+      "the exchange throws",
+      () => exchangeCodeForSession.mockRejectedValueOnce(new TypeError("fetch failed")),
+    ],
+    [
+      "Supabase isn't configured",
+      () =>
+        vi
+          .mocked(createServerSupabaseClient)
+          .mockRejectedValueOnce(
+            new Error("NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set"),
+          ),
+    ],
+  ])("sends the user back to sign in instead of failing when %s", async (_, arrange) => {
+    arrange()
+
+    const res = await callback("?code=abc&next=%2Frecipe%2Fadd")
+
+    expect(mockProvision).not.toHaveBeenCalled()
+    expect(location(res)).toBe("http://localhost:3000/sign-in?error=callback&next=%2Frecipe%2Fadd")
+  })
+
   it("sends the user back to sign in when there is no code", async () => {
     const res = await callback("")
 

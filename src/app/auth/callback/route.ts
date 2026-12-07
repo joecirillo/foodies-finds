@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
-import type { User } from "@supabase/supabase-js"
+import type { Session, User } from "@supabase/supabase-js"
 import { provisionCurrentUser } from "@/lib/api"
 import { safeRedirectPath } from "@/lib/safe-redirect-path"
 import { createServerSupabaseClient } from "@/lib/supabase/server-client"
@@ -12,6 +12,18 @@ const googleDisplayName = (user: User): string | undefined => {
 const redirectTo = (path: string, request: NextRequest) =>
   NextResponse.redirect(new URL(path, request.nextUrl.origin))
 
+const exchangeCodeForSession = async (code: string): Promise<Session | null> => {
+  try {
+    const supabase = await createServerSupabaseClient()
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    if (error) console.error("Failed to exchange sign-in code:", error.message)
+    return data.session
+  } catch (err) {
+    console.error("Failed to exchange sign-in code:", err instanceof Error ? err.message : err)
+    return null
+  }
+}
+
 const withNext = (path: string, next: string) => `${path}next=${encodeURIComponent(next)}`
 
 export const GET = async (request: NextRequest) => {
@@ -21,15 +33,11 @@ export const GET = async (request: NextRequest) => {
 
   if (!code) return signInFailed()
 
-  const supabase = await createServerSupabaseClient()
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-  if (error || !data.session) {
-    console.error("Failed to exchange sign-in code:", error?.message ?? "no session returned")
-    return signInFailed()
-  }
+  const session = await exchangeCodeForSession(code)
+  if (!session) return signInFailed()
 
   try {
-    await provisionCurrentUser(data.session.access_token, googleDisplayName(data.session.user))
+    await provisionCurrentUser(session.access_token, googleDisplayName(session.user))
   } catch (err) {
     console.error("Failed to provision user:", err instanceof Error ? err.message : err)
     return redirectTo(withNext("/auth/setup-failed?", next), request)
