@@ -60,4 +60,14 @@ describe("EditRecipePage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(NOT_RECIPE_OWNER_MESSAGE)
     expect(screen.getByText("Back to recipe").closest("a")).toHaveAttribute("href", "/recipe/7")
   })
+
+  it("keeps recipes without an owner admin-only", async () => {
+    vi.mocked(getRecipe).mockResolvedValueOnce({ ...recipe, ownerUserId: null })
+    vi.mocked(getViewer).mockResolvedValueOnce({ id: "other-id", isAdmin: false })
+
+    await renderPage()
+
+    expect(screen.queryByRole("form")).not.toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent(NOT_RECIPE_OWNER_MESSAGE)
+  })
 })
