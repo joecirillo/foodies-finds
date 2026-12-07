@@ -15,6 +15,6 @@ export const writeErrorMessage = (err: unknown, fallback: string): string => {
   if (needsSignInAgain(err)) return SIGN_IN_AGAIN_MESSAGE
   if (err.code === "401") return SERVER_ERROR_MESSAGE
   if (err.code === "403" && err.errorCode === "NOT_RECIPE_OWNER") return NOT_RECIPE_OWNER_MESSAGE
-  if (err.code === "500") return SERVER_ERROR_MESSAGE
+  if (err.code.startsWith("5")) return SERVER_ERROR_MESSAGE
   return err.message
 }

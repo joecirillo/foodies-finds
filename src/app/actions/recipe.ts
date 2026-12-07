@@ -37,6 +37,11 @@ export type ImportRecipeResult =
   | { ok: false; error: string; code?: ImportErrorCode }
 type PresignResult = ({ ok: true } & PresignedImageUpload) | { ok: false; error: string }
 
+const describeError = (err: unknown) => {
+  if (isApiError(err)) return [err.code, err.errorCode, err.message].filter(Boolean).join(" ")
+  return err instanceof Error ? err.message : String(err)
+}
+
 export const presignRecipeImageUploadAction = async (
   contentType: string,
   contentLength: number,
@@ -51,7 +56,7 @@ export const presignRecipeImageUploadAction = async (
     console.log("Presigned upload URL created:", presigned.key)
     return { ok: true, ...presigned }
   } catch (err) {
-    console.error("Failed to presign image upload:", err instanceof Error ? err.message : err)
+    console.error("Failed to presign image upload:", describeError(err))
     return {
       ok: false,
       error: writeErrorMessage(err, "Failed to prepare image upload. Please try again."),
@@ -99,9 +104,7 @@ export const addRecipeAction = async (payload: SaveRecipeRequest): Promise<Actio
     updateTag(RECIPES_LIST_TAG)
     return { ok: true, id }
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code
-    const message = err instanceof Error ? err.message : "Failed to save recipe"
-    console.error("Failed to save recipe:", payload.name, "code:", code, message)
+    console.error("Failed to save recipe:", payload.name, describeError(err))
     return { ok: false, error: writeErrorMessage(err, "Failed to save recipe") }
   }
 }
@@ -124,9 +127,7 @@ export const updateRecipeAction = async (
     updateTag(RECIPES_LIST_TAG)
     return { ok: true, id: resultId }
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code
-    const message = err instanceof Error ? err.message : "Failed to update recipe"
-    console.error("Failed to update recipe:", id, "fields:", changedFields, "code:", code, message)
+    console.error("Failed to update recipe:", id, "fields:", changedFields, describeError(err))
     return { ok: false, error: writeErrorMessage(err, "Failed to update recipe") }
   }
 }
