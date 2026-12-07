@@ -25,12 +25,15 @@ export const AuthControl = ({ compact = false, className }: AuthControlProps) =>
   const user = useAuthUser()
 
   const signOut = async () => {
-    const { error } = await createBrowserSupabaseClient().auth.signOut()
-    if (error) {
-      console.error("Failed to sign out:", error.message)
-      return
+    const logFailure = (reason: unknown) =>
+      console.error("Failed to sign out:", reason instanceof Error ? reason.message : reason)
+    try {
+      const { error } = await createBrowserSupabaseClient().auth.signOut()
+      if (error) return logFailure(error.message)
+      router.refresh()
+    } catch (err) {
+      logFailure(err)
     }
-    router.refresh()
   }
 
   if (user === undefined) {

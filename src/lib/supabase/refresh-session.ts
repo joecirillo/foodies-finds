@@ -22,6 +22,10 @@ export const refreshSession = async (request: NextRequest): Promise<NextResponse
     },
   })
 
-  await supabase.auth.getClaims()
+  try {
+    await supabase.auth.getClaims()
+  } catch (err) {
+    console.error("Failed to refresh session:", err instanceof Error ? err.message : err)
+  }
   return response
 }

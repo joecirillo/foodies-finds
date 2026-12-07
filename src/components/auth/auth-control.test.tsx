@@ -86,4 +86,16 @@ describe("AuthControl", () => {
     expect(refresh).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument()
   })
+
+  it("stays signed in when the sign-out request throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    signOut.mockRejectedValueOnce(new TypeError("fetch failed"))
+    render(<AuthControl />)
+    act(() => emitSession(signedInSession))
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }))
+
+    expect(console.error).toHaveBeenCalledWith("Failed to sign out:", "fetch failed")
+    expect(refresh).not.toHaveBeenCalled()
+  })
 })
