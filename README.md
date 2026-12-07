@@ -24,7 +24,21 @@ prefix the API key with `NEXT_PUBLIC_` or commit `.env.local`.
 | ------------------------------- | -------------------------------------------------------------------------------- |
 | `API_URL`                       | Backend base URL, without a trailing slash                                       |
 | `API_KEY`                       | Backend user API key, sent as `X-Api-Key`                                        |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase project URL, used for Google sign-in                                    |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (publishable) key; public by design, safe in the browser           |
 | `VERCEL_PROJECT_PRODUCTION_URL` | Optional Vercel-provided hostname used for metadata; otherwise localhost is used |
+
+## Sign-in
+
+Visitors sign in with Google through Supabase Auth. `src/proxy.ts` refreshes the session
+cookie on each request. After Google redirects back, `/auth/callback` exchanges the code for a
+session and calls the backend's `PUT /users/me` with the user's access token, so the backend
+has a `users` row for them. If that call fails, the user stays signed in and sees a notice.
+Without the two `NEXT_PUBLIC_SUPABASE_*` variables, browsing still works but sign-in doesn't.
+
+In the Supabase dashboard, enable the Google provider and add each site's
+`<origin>/auth/callback` (for example `http://localhost:3000/auth/callback`) to
+**Authentication → URL Configuration → Redirect URLs**.
 
 The browser uses Next.js actions and API routes for backend requests. Image uploads
 use a backend-generated presigned URL for a direct PUT to R2; the recipe stores the
