@@ -11,8 +11,7 @@ export const needsSignInAgain = (err: unknown) =>
   isApiError(err) && err.code === "401" && USER_SIGN_IN_ERROR_CODES.has(err.errorCode ?? "")
 
 export const writeErrorMessage = (err: unknown, fallback: string): string => {
-  if (!(err instanceof Error)) return fallback
-  if (!isApiError(err)) return err.message
+  if (!isApiError(err)) return fallback
   if (needsSignInAgain(err)) return SIGN_IN_AGAIN_MESSAGE
   if (err.code === "401") return SERVER_ERROR_MESSAGE
   if (err.code === "403" && err.errorCode === "NOT_RECIPE_OWNER") return NOT_RECIPE_OWNER_MESSAGE
