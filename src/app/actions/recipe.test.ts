@@ -32,7 +32,11 @@ import {
   RECIPES_LIST_TAG,
 } from "@/lib/api"
 import { revalidatePath, updateTag } from "next/cache"
-import { NOT_RECIPE_OWNER_MESSAGE, SIGN_IN_AGAIN_MESSAGE } from "@/lib/write-error-message"
+import {
+  NOT_RECIPE_OWNER_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  SIGN_IN_AGAIN_MESSAGE,
+} from "@/lib/write-error-message"
 import {
   addRecipeAction,
   updateRecipeAction,
@@ -186,12 +190,20 @@ describe("updateRecipeAction", () => {
     })
   })
 
-  it("returns the API error message when updateRecipe throws a non-500 error", async () => {
+  it("returns the API error message when updateRecipe throws a client error", async () => {
+    const err = Object.assign(new Error("Name is too long"), { code: "400" })
+    mockUpdateRecipe.mockRejectedValueOnce(err)
+
+    const result = await updateRecipeAction(7, { name: "Pizza" } as EditRecipeRequest)
+    expect(result).toEqual({ ok: false, error: "Name is too long" })
+  })
+
+  it("hides upstream details when updateRecipe gets a 503", async () => {
     const err = Object.assign(new Error("API 503"), { code: "503" })
     mockUpdateRecipe.mockRejectedValueOnce(err)
 
     const result = await updateRecipeAction(7, { name: "Pizza" } as EditRecipeRequest)
-    expect(result).toEqual({ ok: false, error: "API 503" })
+    expect(result).toEqual({ ok: false, error: SERVER_ERROR_MESSAGE })
   })
 
   it("returns fallback error when thrown value is not an Error instance", async () => {

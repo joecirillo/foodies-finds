@@ -46,6 +46,12 @@ describe("writeErrorMessage", () => {
     expect(writeErrorMessage("boom", "fallback")).toBe("fallback")
   })
 
+  it.each(["502", "503"])("hides upstream details on %s", (status) => {
+    expect(writeErrorMessage(apiError(status, "Bad gateway: hyperdrive"), "fallback")).toBe(
+      SERVER_ERROR_MESSAGE,
+    )
+  })
+
   it("hides internal messages from errors that didn't come from the API", () => {
     expect(writeErrorMessage(new TypeError("fetch failed"), "fallback")).toBe("fallback")
   })
