@@ -1,6 +1,5 @@
 import Image from "next/image"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowLeft02Icon,
@@ -10,7 +9,7 @@ import {
   FireIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons"
-import { getRecipe } from "@/lib/api"
+import { getRecipeOrNotFound } from "@/lib/get-recipe-or-not-found"
 import { canEditRecipe } from "@/lib/recipe-permissions"
 import { getViewer } from "@/lib/viewer"
 import { recipeImageProps } from "@/lib/image-hosts"
@@ -18,7 +17,6 @@ import { sourceHostname } from "@/lib/recipe-import/source-hostname"
 import { formatMinutes, formatQuantity } from "@/lib/utils/format"
 import { toTitleCase, toSentenceCase, lowerFirst } from "@/lib/utils/text"
 import { Button } from "@/components/ui/button"
-import type { Recipe } from "@/types/recipe"
 
 const MetaItem = ({
   icon,
@@ -39,16 +37,8 @@ const MetaItem = ({
 const RecipePage = async (props: PageProps<"/recipe/[slug]">) => {
   const { slug } = await props.params
 
-  let recipe: Recipe
-  try {
-    recipe = await getRecipe(slug)
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code
-    if (code === "404") notFound()
-    throw err
-  }
-
-  const canEdit = canEditRecipe(recipe, await getViewer())
+  const [recipe, viewer] = await Promise.all([getRecipeOrNotFound(slug), getViewer()])
+  const canEdit = canEditRecipe(recipe, viewer)
   const totalTime = recipe.preparationTime + recipe.cookingTime
   const image = recipeImageProps(recipe.imageUrl)
 

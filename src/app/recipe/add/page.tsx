@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { getSignedInUserId } from "@/lib/viewer"
+import { signInPath } from "@/lib/sign-in-path"
 import { AddRecipe } from "./add-recipe"
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 }
 
 const NewRecipePage = async () => {
-  if (!(await getSignedInUserId())) redirect("/sign-in?next=%2Frecipe%2Fadd")
+  if (!(await getSignedInUserId())) redirect(signInPath("/recipe/add"))
   return <AddRecipe />
 }
 
