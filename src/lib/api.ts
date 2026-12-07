@@ -1,5 +1,7 @@
 import "server-only"
 import { apiError, isApiError } from "@/lib/api-error"
+import { currentAccessToken } from "@/lib/supabase/access-token"
+import type { UserProfile } from "@/types/user"
 import type {
   ApiResponse,
   Recipe,
@@ -16,6 +18,12 @@ import type {
 } from "@/types/recipe"
 
 type FetchOptions = { revalidate?: number | false; tags?: string[] }
+
+// Only writes carry the user's token: reads stay anonymous so the shared fetch cache keeps working.
+const userAuthHeader = async (): Promise<Record<string, string>> => {
+  const token = await currentAccessToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 async function apiFetchEnvelope<T>(
   path: string,
@@ -44,6 +52,7 @@ async function apiPost<T>(path: string, payload: unknown): Promise<T> {
     headers: {
       "x-api-key": process.env.API_KEY ?? "",
       "Content-Type": "application/json",
+      ...(await userAuthHeader()),
     },
     body: JSON.stringify(payload),
   })
@@ -79,6 +88,7 @@ async function apiPatch<T>(path: string, payload: unknown): Promise<T> {
     headers: {
       "x-api-key": process.env.API_KEY ?? "",
       "Content-Type": "application/json",
+      ...(await userAuthHeader()),
     },
     body: JSON.stringify(payload),
   })
@@ -129,7 +139,7 @@ export const deleteRecipeImage = async (imageUrlOrKey: string): Promise<void> =>
   const key = toImageKey(imageUrlOrKey)
   const res = await fetch(`${process.env.API_URL}/recipes/images?key=${encodeURIComponent(key)}`, {
     method: "DELETE",
-    headers: { "x-api-key": process.env.API_KEY ?? "" },
+    headers: { "x-api-key": process.env.API_KEY ?? "", ...(await userAuthHeader()) },
   })
 
   if (!res.ok) throw await apiError(res)
@@ -153,6 +163,19 @@ export const provisionCurrentUser = async (
   })
 
   if (!res.ok) throw await apiError(res)
+}
+
+export const getCurrentUserProfile = async (): Promise<UserProfile | null> => {
+  const res = await fetch(`${process.env.API_URL}/users/me`, {
+    headers: { "x-api-key": process.env.API_KEY ?? "", ...(await userAuthHeader()) },
+    cache: "no-store",
+  })
+
+  if (res.status === 404) return null
+  if (!res.ok) throw await apiError(res)
+
+  const body: ApiResponse<UserProfile> = await res.json()
+  return body.data
 }
 
 export const filterRecipes = async (params: {

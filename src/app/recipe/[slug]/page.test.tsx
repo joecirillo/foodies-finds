@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react"
 import type { Recipe } from "@/types/recipe"
 
 vi.mock("@/lib/api", () => ({ getRecipe: vi.fn() }))
+vi.mock("@/lib/viewer", () => ({ getViewer: vi.fn().mockResolvedValue(null) }))
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }))
 vi.mock("next/image", () => ({
   default: ({ alt, src, unoptimized }: { alt: string; src: string; unoptimized?: boolean }) => (
@@ -27,6 +28,7 @@ vi.mock("@/components/ui/button", () => ({
 }))
 
 import { getRecipe } from "@/lib/api"
+import { getViewer } from "@/lib/viewer"
 import RecipePage from "./page"
 
 const mockGetRecipe = vi.mocked(getRecipe)
@@ -74,6 +76,7 @@ const baseRecipe: Recipe = {
   steps: [{ stepId: 1, stepNumber: 1, description: "Mix everything", tip: null }],
   imageUrl: null,
   sourceUrl: null,
+  ownerUserId: null,
   createdAt: "2024-01-01",
   updatedAt: "2024-01-01",
 }
@@ -163,3 +166,46 @@ it.each([
     expect(screen.getByText("Zucchini").closest("li")?.textContent).toBe(expected)
   },
 )
+
+describe("RecipePage edit button", () => {
+  const renderRecipe = async (ownerUserId: string | null) => {
+    mockGetRecipe.mockResolvedValueOnce({ ...baseRecipe, ownerUserId })
+    render(
+      await RecipePage({
+        params: Promise.resolve({ slug: "1" }),
+      } as PageProps<"/recipe/[slug]">),
+    )
+  }
+
+  it("is shown to the recipe's owner", async () => {
+    vi.mocked(getViewer).mockResolvedValueOnce({ id: "owner-id", isAdmin: false })
+
+    await renderRecipe("owner-id")
+
+    expect(screen.getByText("Edit")).toBeInTheDocument()
+  })
+
+  it("is shown to an admin", async () => {
+    vi.mocked(getViewer).mockResolvedValueOnce({ id: "admin-id", isAdmin: true })
+
+    await renderRecipe("owner-id")
+
+    expect(screen.getByText("Edit")).toBeInTheDocument()
+  })
+
+  it("is hidden from other signed-in users", async () => {
+    vi.mocked(getViewer).mockResolvedValueOnce({ id: "other-id", isAdmin: false })
+
+    await renderRecipe("owner-id")
+
+    expect(screen.queryByText("Edit")).not.toBeInTheDocument()
+  })
+
+  it("is hidden from signed-out visitors", async () => {
+    vi.mocked(getViewer).mockResolvedValueOnce(null)
+
+    await renderRecipe("owner-id")
+
+    expect(screen.queryByText("Edit")).not.toBeInTheDocument()
+  })
+})

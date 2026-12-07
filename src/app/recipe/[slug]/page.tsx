@@ -11,6 +11,8 @@ import {
   UserIcon,
 } from "@hugeicons/core-free-icons"
 import { getRecipe } from "@/lib/api"
+import { canEditRecipe } from "@/lib/recipe-permissions"
+import { getViewer } from "@/lib/viewer"
 import { recipeImageProps } from "@/lib/image-hosts"
 import { sourceHostname } from "@/lib/recipe-import/source-hostname"
 import { formatMinutes, formatQuantity } from "@/lib/utils/format"
@@ -46,6 +48,7 @@ const RecipePage = async (props: PageProps<"/recipe/[slug]">) => {
     throw err
   }
 
+  const canEdit = canEditRecipe(recipe, await getViewer())
   const totalTime = recipe.preparationTime + recipe.cookingTime
   const image = recipeImageProps(recipe.imageUrl)
 
@@ -60,16 +63,18 @@ const RecipePage = async (props: PageProps<"/recipe/[slug]">) => {
         >
           <HugeiconsIcon icon={ArrowLeft02Icon} className="size-5" />
         </Button>
-        <Button
-          render={<Link href={`/recipe/${slug}/edit`} prefetch={false} />}
-          nativeButton={false}
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-        >
-          <HugeiconsIcon icon={Edit02Icon} className="size-4" />
-          Edit
-        </Button>
+        {canEdit && (
+          <Button
+            render={<Link href={`/recipe/${slug}/edit`} prefetch={false} />}
+            nativeButton={false}
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+          >
+            <HugeiconsIcon icon={Edit02Icon} className="size-4" />
+            Edit
+          </Button>
+        )}
       </div>
 
       <div className="mx-auto max-w-screen-sm px-4 pt-5">
