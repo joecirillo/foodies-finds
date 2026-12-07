@@ -18,6 +18,11 @@ import {
   UNEXPECTED_IMPORT_MESSAGE,
 } from "@/lib/recipe-import/import-messages"
 import { ALLOWED_IMAGE_TYPES, IMAGE_TYPE_ERROR } from "@/lib/upload"
+import {
+  needsSignInAgain,
+  SIGN_IN_AGAIN_MESSAGE,
+  writeErrorMessage,
+} from "@/lib/write-error-message"
 import type {
   SaveRecipeRequest,
   EditRecipeRequest,
@@ -46,10 +51,11 @@ export const presignRecipeImageUploadAction = async (
     console.log("Presigned upload URL created:", presigned.key)
     return { ok: true, ...presigned }
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to prepare image upload. Please try again."
-    console.error("Failed to presign image upload:", message)
-    return { ok: false, error: message }
+    console.error("Failed to presign image upload:", err instanceof Error ? err.message : err)
+    return {
+      ok: false,
+      error: writeErrorMessage(err, "Failed to prepare image upload. Please try again."),
+    }
   }
 }
 
@@ -96,10 +102,7 @@ export const addRecipeAction = async (payload: SaveRecipeRequest): Promise<Actio
     const code = (err as NodeJS.ErrnoException).code
     const message = err instanceof Error ? err.message : "Failed to save recipe"
     console.error("Failed to save recipe:", payload.name, "code:", code, message)
-    if (code === "500") {
-      return { ok: false, error: "Something went wrong on our end. Please try again." }
-    }
-    return { ok: false, error: message }
+    return { ok: false, error: writeErrorMessage(err, "Failed to save recipe") }
   }
 }
 
@@ -124,10 +127,7 @@ export const updateRecipeAction = async (
     const code = (err as NodeJS.ErrnoException).code
     const message = err instanceof Error ? err.message : "Failed to update recipe"
     console.error("Failed to update recipe:", id, "fields:", changedFields, "code:", code, message)
-    if (code === "500") {
-      return { ok: false, error: "Something went wrong on our end. Please try again." }
-    }
-    return { ok: false, error: message }
+    return { ok: false, error: writeErrorMessage(err, "Failed to update recipe") }
   }
 }
 
@@ -147,6 +147,7 @@ const hasUserFacingMessage = (err: ApiError) =>
 
 const importFailureMessage = (err: unknown) => {
   if (!isApiError(err)) return UNEXPECTED_IMPORT_MESSAGE
+  if (needsSignInAgain(err)) return SIGN_IN_AGAIN_MESSAGE
   if (err.code === "429") return RATE_LIMITED_IMPORT_MESSAGE
   return hasUserFacingMessage(err) ? err.message : UNEXPECTED_IMPORT_MESSAGE
 }

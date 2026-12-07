@@ -11,13 +11,21 @@ import {
   filterRecipes,
   importRecipeFromUrl,
   provisionCurrentUser,
+  getCurrentUserProfile,
 } from "./api"
 
+vi.mock("@/lib/supabase/access-token", () => ({ currentAccessToken: vi.fn() }))
+
+import { currentAccessToken } from "@/lib/supabase/access-token"
+
+const mockAccessToken = vi.mocked(currentAccessToken)
 const mockFetch = vi.fn()
 vi.stubGlobal("fetch", mockFetch)
 
 beforeEach(() => {
   mockFetch.mockReset()
+  mockAccessToken.mockReset()
+  mockAccessToken.mockResolvedValue(null)
 })
 
 describe("addRecipe", () => {
@@ -488,5 +496,68 @@ describe("provisionCurrentUser", () => {
       code: "401",
       errorCode: "INVALID_USER_TOKEN",
     })
+  })
+})
+
+describe("user token forwarding", () => {
+  const ok = (data: unknown = { id: 1 }) => ({ ok: true, json: () => Promise.resolve({ data }) })
+  const headersOfCall = (index = 0) => mockFetch.mock.calls[index][1].headers
+
+  it("sends the signed-in user's token on writes", async () => {
+    mockAccessToken.mockResolvedValue("user-token")
+    mockFetch.mockResolvedValue(ok())
+
+    await addRecipe({ name: "Soup" } as SaveRecipeRequest)
+    await updateRecipe(1, { name: "Stew" } as EditRecipeRequest)
+    await presignRecipeImageUpload("image/jpeg", 100)
+    await deleteRecipeImage("recipes/a.jpg")
+    await importRecipeFromUrl("https://example.com/r")
+
+    for (let i = 0; i < 5; i++) {
+      expect(headersOfCall(i)).toMatchObject({ Authorization: "Bearer user-token" })
+    }
+  })
+
+  it("sends no Authorization header on writes when signed out", async () => {
+    mockFetch.mockResolvedValue(ok())
+
+    await addRecipe({ name: "Soup" } as SaveRecipeRequest)
+
+    expect(headersOfCall()).not.toHaveProperty("Authorization")
+  })
+
+  it("keeps reads anonymous even when signed in", async () => {
+    mockAccessToken.mockResolvedValue("user-token")
+    mockFetch.mockResolvedValue(ok())
+
+    await getRecipe(1)
+
+    expect(headersOfCall()).not.toHaveProperty("Authorization")
+    expect(mockAccessToken).not.toHaveBeenCalled()
+  })
+})
+
+describe("getCurrentUserProfile", () => {
+  it("returns the signed-in user's profile", async () => {
+    mockAccessToken.mockResolvedValue("user-token")
+    const profile = { id: "u1", isAdmin: true }
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ data: profile }),
+    })
+
+    expect(await getCurrentUserProfile()).toEqual(profile)
+    expect(mockFetch.mock.calls[0][0]).toBe(`${process.env.API_URL}/users/me`)
+    expect(mockFetch.mock.calls[0][1]).toMatchObject({
+      cache: "no-store",
+      headers: { Authorization: "Bearer user-token" },
+    })
+  })
+
+  it("returns null when the user has no profile yet", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 404, json: () => Promise.resolve({}) })
+
+    expect(await getCurrentUserProfile()).toBeNull()
   })
 })
