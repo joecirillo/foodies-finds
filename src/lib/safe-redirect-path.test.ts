@@ -16,6 +16,10 @@ describe("safeRedirectPath", () => {
     ["tab-smuggled protocol-relative", "/\t/evil.example"],
     ["newline-smuggled protocol-relative", "/\n/evil.example"],
     ["carriage-return-smuggled protocol-relative", "/\r/evil.example"],
+    ["dot-segment protocol-relative", "/.//evil.example"],
+    ["parent-segment protocol-relative", "/..//evil.example"],
+    ["nested parent-segment protocol-relative", "/a/..//evil.example"],
+    ["dot-segment backslash-relative", "/.\\/evil.example"],
   ])("falls back to the home page when the value is %s", (_, value) => {
     expect(safeRedirectPath(value)).toBe("/")
   })

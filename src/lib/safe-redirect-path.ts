@@ -3,7 +3,6 @@ const SAME_SITE_BASE = "http://same-site.invalid"
 export const safeRedirectPath = (value: string | null | undefined): string => {
   if (!value?.startsWith("/")) return "/"
   const resolved = new URL(value, SAME_SITE_BASE)
-  return resolved.origin === SAME_SITE_BASE
-    ? `${resolved.pathname}${resolved.search}${resolved.hash}`
-    : "/"
+  const path = `${resolved.pathname}${resolved.search}${resolved.hash}`
+  return resolved.origin === SAME_SITE_BASE && !path.startsWith("//") ? path : "/"
 }
