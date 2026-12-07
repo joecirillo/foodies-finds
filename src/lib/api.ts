@@ -135,6 +135,23 @@ export const deleteRecipeImage = async (imageUrlOrKey: string): Promise<void> =>
   if (!res.ok) throw await apiError(res)
 }
 
+export const provisionCurrentUser = async (
+  accessToken: string,
+  displayName?: string,
+): Promise<void> => {
+  const res = await fetch(`${process.env.API_URL}/users/me`, {
+    method: "PUT",
+    headers: {
+      "x-api-key": process.env.API_KEY ?? "",
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(displayName ? { displayName } : {}),
+  })
+
+  if (!res.ok) throw await apiError(res)
+}
+
 export const filterRecipes = async (params: {
   name?: string
   cuisineId?: number

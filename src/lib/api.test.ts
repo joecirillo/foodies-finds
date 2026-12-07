@@ -10,6 +10,7 @@ import {
   listRecipes,
   filterRecipes,
   importRecipeFromUrl,
+  provisionCurrentUser,
 } from "./api"
 
 const mockFetch = vi.fn()
@@ -445,6 +446,46 @@ describe("importRecipeFromUrl", () => {
       message: "No recipe data was found on that page.",
       code: "400",
       errorCode: "NO_RECIPE_FOUND",
+    })
+  })
+})
+
+describe("provisionCurrentUser", () => {
+  it("sends PUT /users/me with the API key, user token and display name", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: {} }) })
+
+    await provisionCurrentUser("user-token", "Ada Lovelace")
+
+    const [url, init] = mockFetch.mock.calls[0]
+    expect(url).toBe(`${process.env.API_URL}/users/me`)
+    expect(init.method).toBe("PUT")
+    expect(init.headers).toMatchObject({
+      Authorization: "Bearer user-token",
+      "Content-Type": "application/json",
+    })
+    expect(init.headers).toHaveProperty("x-api-key")
+    expect(JSON.parse(init.body)).toEqual({ displayName: "Ada Lovelace" })
+  })
+
+  it("sends an empty body when there is no display name", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: {} }) })
+
+    await provisionCurrentUser("user-token")
+
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({})
+  })
+
+  it("throws the API error when provisioning fails", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: () =>
+        Promise.resolve({ detail: "Invalid or expired user token", code: "INVALID_USER_TOKEN" }),
+    })
+
+    await expect(provisionCurrentUser("stale")).rejects.toMatchObject({
+      code: "401",
+      errorCode: "INVALID_USER_TOKEN",
     })
   })
 })

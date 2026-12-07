@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { CookBookIcon, Add01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { SearchBar } from "@/components/SearchBar"
+import { AuthControl } from "@/components/auth/auth-control"
 
 export const Header = () => {
   return (
@@ -13,7 +14,8 @@ export const Header = () => {
           <Link href="/" className="shrink-0 font-heading text-base font-semibold tracking-tight">
             Foodies Finds
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <AuthControl compact />
             <Button
               render={<Link href="/recipe/browse" />}
               nativeButton={false}
@@ -47,6 +49,7 @@ export const Header = () => {
           <SearchBar className="h-9 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/50 focus-visible:ring-primary-foreground/30" />
         </div>
         <div className="flex items-center gap-3">
+          <AuthControl />
           <Button
             render={<Link href="/recipe/browse" />}
             nativeButton={false}

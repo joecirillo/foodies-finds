@@ -1,0 +1,39 @@
+import { NextResponse, type NextRequest } from "next/server"
+import type { User } from "@supabase/supabase-js"
+import { provisionCurrentUser } from "@/lib/api"
+import { safeRedirectPath } from "@/lib/safe-redirect-path"
+import { createServerSupabaseClient } from "@/lib/supabase/server-client"
+
+const googleDisplayName = (user: User): string | undefined => {
+  const fullName: unknown = user.user_metadata?.full_name
+  return typeof fullName === "string" && fullName.trim() ? fullName.trim() : undefined
+}
+
+const redirectTo = (path: string, request: NextRequest) =>
+  NextResponse.redirect(new URL(path, request.nextUrl.origin))
+
+const withNext = (path: string, next: string) => `${path}next=${encodeURIComponent(next)}`
+
+export const GET = async (request: NextRequest) => {
+  const next = safeRedirectPath(request.nextUrl.searchParams.get("next"))
+  const code = request.nextUrl.searchParams.get("code")
+  const signInFailed = () => redirectTo(withNext("/sign-in?error=callback&", next), request)
+
+  if (!code) return signInFailed()
+
+  const supabase = await createServerSupabaseClient()
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+  if (error || !data.session) {
+    console.error("Failed to exchange sign-in code:", error?.message ?? "no session returned")
+    return signInFailed()
+  }
+
+  try {
+    await provisionCurrentUser(data.session.access_token, googleDisplayName(data.session.user))
+  } catch (err) {
+    console.error("Failed to provision user:", err instanceof Error ? err.message : err)
+    return redirectTo(withNext("/auth/setup-failed?", next), request)
+  }
+
+  return redirectTo(next, request)
+}
