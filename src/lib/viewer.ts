@@ -6,8 +6,6 @@ import { readSupabaseConfig } from "@/lib/supabase/supabase-config"
 import type { Viewer } from "@/types/user"
 
 export const getSignedInUserId = async (): Promise<string | null> => {
-  // The answer differs per request, so pages using it must never be prerendered, even when
-  // Supabase isn't configured at build time.
   await connection()
   if (!readSupabaseConfig()) return null
   const supabase = await createServerSupabaseClient()
