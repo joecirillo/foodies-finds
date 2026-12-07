@@ -33,6 +33,11 @@ import {
 } from "@/lib/api"
 import { revalidatePath, updateTag } from "next/cache"
 import {
+  NOT_RECIPE_OWNER_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  SIGN_IN_AGAIN_MESSAGE,
+} from "@/lib/write-error-message"
+import {
   addRecipeAction,
   updateRecipeAction,
   presignRecipeImageUploadAction,
@@ -185,12 +190,20 @@ describe("updateRecipeAction", () => {
     })
   })
 
-  it("returns the API error message when updateRecipe throws a non-500 error", async () => {
+  it("returns the API error message when updateRecipe throws a client error", async () => {
+    const err = Object.assign(new Error("Name is too long"), { code: "400" })
+    mockUpdateRecipe.mockRejectedValueOnce(err)
+
+    const result = await updateRecipeAction(7, { name: "Pizza" } as EditRecipeRequest)
+    expect(result).toEqual({ ok: false, error: "Name is too long" })
+  })
+
+  it("hides upstream details when updateRecipe gets a 503", async () => {
     const err = Object.assign(new Error("API 503"), { code: "503" })
     mockUpdateRecipe.mockRejectedValueOnce(err)
 
     const result = await updateRecipeAction(7, { name: "Pizza" } as EditRecipeRequest)
-    expect(result).toEqual({ ok: false, error: "API 503" })
+    expect(result).toEqual({ ok: false, error: SERVER_ERROR_MESSAGE })
   })
 
   it("returns fallback error when thrown value is not an Error instance", async () => {
@@ -413,6 +426,51 @@ describe("importRecipeFromUrlAction", () => {
     expect(result).toMatchObject({
       ok: false,
       error: "We couldn't import that recipe right now. Please try again.",
+    })
+  })
+})
+
+describe("user permission errors on writes", () => {
+  const userError = (status: string, errorCode: string) =>
+    Object.assign(new Error("API error"), { code: status, errorCode })
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  it("asks the user to sign in again when saving a new recipe needs sign-in", async () => {
+    mockAddRecipe.mockRejectedValueOnce(userError("401", "SIGN_IN_REQUIRED"))
+
+    expect(await addRecipeAction({ name: "Soup" } as SaveRecipeRequest)).toEqual({
+      ok: false,
+      error: SIGN_IN_AGAIN_MESSAGE,
+    })
+  })
+
+  it("explains that only the owner can edit when an update is forbidden", async () => {
+    mockUpdateRecipe.mockRejectedValueOnce(userError("403", "NOT_RECIPE_OWNER"))
+
+    expect(await updateRecipeAction(4, { name: "Soup" } as EditRecipeRequest)).toEqual({
+      ok: false,
+      error: NOT_RECIPE_OWNER_MESSAGE,
+    })
+  })
+
+  it("asks the user to sign in again when an expired token blocks an image upload", async () => {
+    mockPresignRecipeImageUpload.mockRejectedValueOnce(userError("401", "INVALID_USER_TOKEN"))
+
+    expect(await presignRecipeImageUploadAction("image/jpeg", 1000)).toEqual({
+      ok: false,
+      error: SIGN_IN_AGAIN_MESSAGE,
+    })
+  })
+
+  it("asks the user to sign in again when importing needs sign-in", async () => {
+    mockImportRecipeFromUrl.mockRejectedValueOnce(userError("401", "SIGN_IN_REQUIRED"))
+
+    expect(await importRecipeFromUrlAction("https://example.com/recipe")).toMatchObject({
+      ok: false,
+      error: SIGN_IN_AGAIN_MESSAGE,
     })
   })
 })

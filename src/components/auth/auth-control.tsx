@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser-client"
 import { useAuthUser } from "@/hooks/use-auth-user"
+import { signInPath } from "@/lib/sign-in-path"
 
 type AuthControlProps = { compact?: boolean; className?: string }
 
@@ -43,7 +44,7 @@ export const AuthControl = ({ compact = false, className }: AuthControlProps) =>
   if (user === null) {
     return (
       <Button
-        render={<Link href={`/sign-in?next=${encodeURIComponent(returnPathFor(pathname))}`} />}
+        render={<Link href={signInPath(returnPathFor(pathname))} />}
         nativeButton={false}
         variant="ghost"
         size="lg"

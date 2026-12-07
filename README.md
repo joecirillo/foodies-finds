@@ -36,6 +36,11 @@ session and calls the backend's `PUT /users/me` with the user's access token, so
 has a `users` row for them. If that call fails, the user stays signed in and sees a notice.
 Without the two `NEXT_PUBLIC_SUPABASE_*` variables, browsing still works but sign-in doesn't.
 
+Writes need a signed-in user. Server-side write helpers forward the user's access token as
+`Authorization: Bearer <token>`; reads stay anonymous so cached responses are shared. Adding a
+recipe and editing one redirect signed-out visitors to `/sign-in`. Only a recipe's owner or an
+admin sees its Edit button and edit form.
+
 In the Supabase dashboard, enable the Google provider and add each site's
 `<origin>/auth/callback` (for example `http://localhost:3000/auth/callback`) to
 **Authentication → URL Configuration → Redirect URLs**.
