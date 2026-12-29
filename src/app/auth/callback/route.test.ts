@@ -94,6 +94,15 @@ describe("GET /auth/callback", () => {
     expect(location(res)).toBe("http://localhost:3000/sign-in?error=callback&next=%2F")
   })
 
+  it("logs why the provider rejected the sign-in", async () => {
+    await callback("?error=server_error&error_description=Unable+to+exchange%0Aexternal+code")
+
+    expect(console.error).toHaveBeenCalledWith(
+      "Sign-in callback had no code:",
+      'error="server_error" error_description="Unable to exchange\\nexternal code"',
+    )
+  })
+
   it("keeps the user signed in and shows an error when provisioning fails", async () => {
     exchangeCodeForSession.mockResolvedValueOnce({ data: { session }, error: null })
     mockProvision.mockRejectedValueOnce(new Error("API 500"))

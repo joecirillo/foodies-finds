@@ -24,6 +24,16 @@ const exchangeCodeForSession = async (code: string): Promise<Session | null> => 
   }
 }
 
+const PROVIDER_ERROR_PARAMS = ["error", "error_code", "error_description"]
+
+const logMissingCode = (params: URLSearchParams) => {
+  const reasons = PROVIDER_ERROR_PARAMS.flatMap((name) => {
+    const value = params.get(name)
+    return value ? [`${name}=${JSON.stringify(value.slice(0, 200))}`] : []
+  })
+  console.error("Sign-in callback had no code:", reasons.join(" ") || "no reason given")
+}
+
 const withNext = (path: string, next: string) => `${path}next=${encodeURIComponent(next)}`
 
 export const GET = async (request: NextRequest) => {
@@ -31,7 +41,10 @@ export const GET = async (request: NextRequest) => {
   const code = request.nextUrl.searchParams.get("code")
   const signInFailed = () => redirectTo(withNext("/sign-in?error=callback&", next), request)
 
-  if (!code) return signInFailed()
+  if (!code) {
+    logMissingCode(request.nextUrl.searchParams)
+    return signInFailed()
+  }
 
   const session = await exchangeCodeForSession(code)
   if (!session) return signInFailed()

@@ -37,4 +37,16 @@ describe("refreshSession", () => {
 
     expect(response.headers.get("x-middleware-next")).toBe("1")
   })
+
+  it("stops waiting when Supabase never answers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal)
+    getClaims.mockReturnValue(new Promise(() => {}))
+
+    const pending = refreshSession(request())
+    timeout.abort(new DOMException("Timed out", "TimeoutError"))
+
+    expect((await pending).headers.get("x-middleware-next")).toBe("1")
+  })
 })
