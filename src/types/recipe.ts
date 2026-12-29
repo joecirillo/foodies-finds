@@ -130,6 +130,7 @@ export type Recipe = {
   steps: Step[]
   imageUrl: string | null
   sourceUrl: string | null
+  ownerUserId: string | null
   createdAt: string
   updatedAt: string
 }
