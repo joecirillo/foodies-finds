@@ -37,8 +37,10 @@ has a `users` row for them. If that call fails, the user stays signed in and see
 Without the two `NEXT_PUBLIC_SUPABASE_*` variables, browsing still works but sign-in doesn't.
 
 In the Supabase dashboard, enable the Google provider and add each site's
-`<origin>/auth/callback` (for example `http://localhost:3000/auth/callback`) to
-**Authentication → URL Configuration → Redirect URLs**.
+`<origin>/auth/callback**` (for example `http://localhost:3000/auth/callback**` and
+`https://foodiesfinds.com/auth/callback**`) to
+**Authentication → URL Configuration → Redirect URLs**. Keep the trailing `**`: the app adds
+`?next=…` to the callback URL, and Supabase matches the whole URL including the query string.
 
 The browser uses Next.js actions and API routes for backend requests. Image uploads
 use a backend-generated presigned URL for a direct PUT to R2; the recipe stores the
