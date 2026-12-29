@@ -17,11 +17,14 @@ const setCookiesWhereAllowed = (cookieStore: CookieStore, cookiesToSet: CookiesT
   }
 }
 
-export const createServerSupabaseClient = async () => {
+type ServerClientOptions = { fetch?: typeof fetch }
+
+export const createServerSupabaseClient = async (options: ServerClientOptions = {}) => {
   const cookieStore = await cookies()
   const { url, anonKey } = requireSupabaseConfig()
 
   return createServerClient(url, anonKey, {
+    global: { fetch: options.fetch },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => setCookiesWhereAllowed(cookieStore, cookiesToSet),

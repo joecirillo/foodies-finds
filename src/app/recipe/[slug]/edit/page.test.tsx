@@ -5,6 +5,7 @@ import type { Recipe } from "@/types/recipe"
 
 vi.mock("@/lib/api", () => ({ getRecipe: vi.fn() }))
 vi.mock("@/lib/viewer", () => ({ getViewer: vi.fn() }))
+vi.mock("@/lib/is-server-action-request", () => ({ isServerActionRequest: vi.fn() }))
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
@@ -18,6 +19,7 @@ vi.mock("./edit-recipe-form", () => ({
 }))
 
 import { getRecipe } from "@/lib/api"
+import { isServerActionRequest } from "@/lib/is-server-action-request"
 import { getViewer } from "@/lib/viewer"
 import { NOT_RECIPE_OWNER_MESSAGE } from "@/lib/write-error-message"
 import EditRecipePage from "./page"
@@ -41,6 +43,15 @@ describe("EditRecipePage", () => {
     vi.mocked(getViewer).mockResolvedValueOnce(null)
 
     await expect(renderPage()).rejects.toThrow("NEXT_REDIRECT /sign-in?next=%2Frecipe%2F7%2Fedit")
+  })
+
+  it("keeps the form open when a save finds the session has ended", async () => {
+    vi.mocked(getViewer).mockResolvedValue(null)
+    vi.mocked(isServerActionRequest).mockResolvedValueOnce(true)
+
+    await renderPage()
+
+    expect(screen.getByRole("form", { name: "Edit Soup" })).toBeInTheDocument()
   })
 
   it("shows the form to the owner", async () => {

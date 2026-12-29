@@ -1,7 +1,7 @@
 import "server-only"
 import { connection } from "next/server"
 import { getCurrentUserProfile } from "@/lib/api"
-import { createServerSupabaseClient } from "@/lib/supabase/server-client"
+import { readSession } from "@/lib/supabase/read-session"
 import { readSupabaseConfig } from "@/lib/supabase/supabase-config"
 import type { Viewer } from "@/types/user"
 
@@ -9,8 +9,7 @@ export const getSignedInUserId = async (): Promise<string | null> => {
   await connection()
   if (!readSupabaseConfig()) return null
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data } = await supabase.auth.getClaims()
+    const { data } = await readSession((auth) => auth.getClaims())
     return data?.claims?.sub ?? null
   } catch (err) {
     console.error("Failed to read signed-in user:", err instanceof Error ? err.message : err)

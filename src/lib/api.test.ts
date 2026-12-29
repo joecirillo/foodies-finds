@@ -555,6 +555,23 @@ describe("getCurrentUserProfile", () => {
     })
   })
 
+  it("gives up when the backend never answers", async () => {
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(timeout.signal)
+    mockFetch.mockImplementationOnce(
+      (_url: string, { signal }: RequestInit) =>
+        new Promise((_, reject) => {
+          signal?.addEventListener("abort", () => reject(signal.reason))
+        }),
+    )
+
+    const pending = getCurrentUserProfile()
+    await vi.waitFor(() => expect(mockFetch).toHaveBeenCalled())
+    timeout.abort(new DOMException("Timed out", "TimeoutError"))
+
+    await expect(pending).rejects.toThrow("Timed out")
+  })
+
   it("returns null when the user has no profile yet", async () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 404, json: () => Promise.resolve({}) })
 

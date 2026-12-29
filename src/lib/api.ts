@@ -164,10 +164,13 @@ export const provisionCurrentUser = async (
   if (!res.ok) throw await apiError(res)
 }
 
+const PROFILE_TIMEOUT_MS = 3_000
+
 export const getCurrentUserProfile = async (): Promise<UserProfile | null> => {
   const res = await fetch(`${process.env.API_URL}/users/me`, {
     headers: { "x-api-key": process.env.API_KEY ?? "", ...(await userAuthHeader()) },
     cache: "no-store",
+    signal: AbortSignal.timeout(PROFILE_TIMEOUT_MS),
   })
 
   if (res.status === 404) return null
